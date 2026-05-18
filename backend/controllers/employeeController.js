@@ -27,6 +27,20 @@ exports.getEmployees = async (req, res, next) => {
   }
 };
 
+exports.getEmployeeById = async (req, res, next) => {
+  try {
+    const employee = await Employee.findById(req.params.id);
+
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    res.json(employee);
+  } catch (error) {
+    next(error);
+  }
+};
+
 exports.searchEmployees = async (req, res, next) => {
   try {
     const { department } = req.query;

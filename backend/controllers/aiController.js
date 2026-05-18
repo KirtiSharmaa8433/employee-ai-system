@@ -11,10 +11,9 @@ exports.generateRecommendation = async (req, res, next) => {
       });
     }
 
-    const prompt = `
-You are an HR analytics AI assistant.
+    const prompt = `You are an HR analytics AI assistant.
 
-Analyze the following employee data and generate:
+Analyze the following employee data and return a structured recommendation with the following sections:
 1. Promotion Recommendation
 2. Employee Ranking
 3. Training Suggestions
@@ -24,17 +23,45 @@ Employee Data:
 ${JSON.stringify(employees, null, 2)}
 
 Rules:
-- Give clear and simple output.
-- Rank employees based on performance score, skills, and experience.
-- Suggest promotion for high performance employees.
-- Suggest training for low score or missing skills.
-- Give final HR recommendation.
+- Keep recommendations actionable and business-friendly.
+- Rank employees by performance score, skills, experience, and growth potential.
+- Recommend promotion candidates for top performers.
+- Suggest training paths for employees with low scores or missing skills.
+- Provide clear feedback for each employee where relevant.
+- Format output with headings for each section.
 `;
 
+    const apiKey = process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({
+        message:
+          "AI API key is not configured. Set OPENAI_API_KEY or OPENROUTER_API_KEY in the backend .env file."
+      });
+    }
+
+    const useOpenAI = Boolean(process.env.OPENAI_API_KEY);
+    const apiUrl = useOpenAI
+      ? "https://api.openai.com/v1/chat/completions"
+      : "https://openrouter.ai/api/v1/chat/completions";
+    const model =
+      process.env.OPENAI_MODEL ||
+      process.env.OPENROUTER_MODEL ||
+      (useOpenAI ? "gpt-3.5-turbo" : "openai/gpt-3.5-turbo");
+
+    const headers = {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    };
+
+    if (!useOpenAI) {
+      headers["HTTP-Referer"] = "http://localhost:5000";
+      headers["X-Title"] = "Employee AI System";
+    }
+
     const response = await axios.post(
-      "https://openrouter.ai/api/v1/chat/completions",
+      apiUrl,
       {
-        model: "openai/gpt-3.5-turbo",
+        model,
         messages: [
           {
             role: "system",
@@ -44,19 +71,19 @@ Rules:
             role: "user",
             content: prompt
           }
-        ]
+        ],
+        temperature: 0.2,
+        max_tokens: 900
       },
       {
-        headers: {
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "http://localhost:5000",
-          "X-Title": "Employee AI System"
-        }
+        headers
       }
     );
 
-    const aiText = response.data.choices[0].message.content;
+    const aiText =
+      response.data?.choices?.[0]?.message?.content ||
+      response.data?.choices?.[0]?.text ||
+      "No recommendation returned from AI.";
 
     res.status(200).json({
       message: "AI recommendation generated successfully",

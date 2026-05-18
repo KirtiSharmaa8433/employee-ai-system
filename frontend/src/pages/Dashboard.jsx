@@ -6,6 +6,15 @@ function Dashboard() {
   const [employees, setEmployees] = useState([]);
   const [department, setDepartment] = useState("");
 
+  const performanceLabel = (score) => {
+    if (score >= 90) return "Outstanding";
+    if (score >= 75) return "Strong";
+    if (score >= 60) return "Developing";
+    return "Needs Improvement";
+  };
+
+  const topPerformersCount = employees.filter((emp) => emp.performanceScore >= 85).length;
+
   const fetchEmployees = async () => {
     try {
       const res = await API.get("/api/employees");
@@ -44,8 +53,26 @@ function Dashboard() {
   }, []);
 
   return (
-    <div className="container">
-      <h2>Employee List</h2>
+    <div className="container dashboard-page">
+      <div className="dashboard-header">
+        <div>
+          <p className="eyebrow">Team performance overview</p>
+          <h2>Employee performance and talent pipeline</h2>
+          <p className="hero-copy">
+            Manage employees with a polished dashboard built for HR decision-making. Filter by department, review rankings, and act on promotion and training recommendations.
+          </p>
+        </div>
+        <div className="dashboard-summary">
+          <div>
+            <strong>{employees.length}</strong>
+            <span>Employees</span>
+          </div>
+          <div>
+            <strong>{topPerformersCount}</strong>
+            <span>Top performers</span>
+          </div>
+        </div>
+      </div>
 
       <div className="search-box">
         <input
@@ -60,20 +87,29 @@ function Dashboard() {
       <div className="grid">
         {employees.map((emp, index) => (
           <div className="card" key={emp._id}>
-            <h3>{index + 1}. {emp.name}</h3>
+            <div className="card-header">
+              <h3>{index + 1}. {emp.name}</h3>
+              <span className={`badge badge-${performanceLabel(emp.performanceScore).toLowerCase().replace(" ", "-")}`}>
+                {performanceLabel(emp.performanceScore)}
+              </span>
+            </div>
             <p><b>Email:</b> {emp.email}</p>
             <p><b>Department:</b> {emp.department}</p>
-            <p><b>Skills:</b> {emp.skills.join(", ")}</p>
-            <p><b>Score:</b> {emp.performanceScore}</p>
-            <p><b>Experience:</b> {emp.experience} years</p>
+            <p className="skills"><b>Skills:</b> {emp.skills.join(", ")}</p>
+            <div className="metric-row">
+              <span><b>Score:</b> {emp.performanceScore}</span>
+              <span><b>Experience:</b> {emp.experience} years</span>
+            </div>
 
-            <Link to={`/edit/${emp._id}`}>
-              <button>Edit</button>
-            </Link>
+            <div className="card-actions">
+              <Link to={`/edit/${emp._id}`}>
+                <button>Edit</button>
+              </Link>
 
-            <button onClick={() => deleteEmployee(emp._id)}>
-              Delete
-            </button>
+              <button className="secondary" onClick={() => deleteEmployee(emp._id)}>
+                Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>

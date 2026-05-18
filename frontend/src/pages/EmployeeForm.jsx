@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import API from "../api";
 
@@ -21,6 +21,8 @@ function EmployeeForm() {
       [e.target.name]: e.target.value
     });
   };
+
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,19 +49,63 @@ function EmployeeForm() {
     }
   };
 
+  useEffect(() => {
+    if (!id) return;
+
+    const loadEmployee = async () => {
+      try {
+        setLoading(true);
+        const res = await API.get(`/api/employees/${id}`);
+        setForm({
+          name: res.data.name || "",
+          email: res.data.email || "",
+          department: res.data.department || "",
+          skills: (res.data.skills || []).join(", "),
+          performanceScore: res.data.performanceScore ?? "",
+          experience: res.data.experience ?? ""
+        });
+      } catch (error) {
+        alert("Failed to load employee details");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadEmployee();
+  }, [id]);
+
   return (
     <div className="container">
       <h2>{id ? "Update Employee" : "Employee Registration Form"}</h2>
 
       <form onSubmit={handleSubmit} className="form">
-        <input name="name" placeholder="Employee Name" onChange={handleChange} required />
+        <input
+          name="name"
+          value={form.name}
+          placeholder="Employee Name"
+          onChange={handleChange}
+          required
+        />
 
-        <input name="email" placeholder="Email" onChange={handleChange} required />
+        <input
+          name="email"
+          value={form.email}
+          placeholder="Email"
+          onChange={handleChange}
+          required
+        />
 
-        <input name="department" placeholder="Department" onChange={handleChange} required />
+        <input
+          name="department"
+          value={form.department}
+          placeholder="Department"
+          onChange={handleChange}
+          required
+        />
 
         <input
           name="skills"
+          value={form.skills}
           placeholder="Skills comma separated, e.g. React, Node.js"
           onChange={handleChange}
           required
@@ -68,6 +114,7 @@ function EmployeeForm() {
         <input
           name="performanceScore"
           type="number"
+          value={form.performanceScore}
           placeholder="Performance Score"
           onChange={handleChange}
           required
@@ -76,12 +123,15 @@ function EmployeeForm() {
         <input
           name="experience"
           type="number"
+          value={form.experience}
           placeholder="Years of Experience"
           onChange={handleChange}
           required
         />
 
-        <button type="submit">{id ? "Update" : "Add Employee"}</button>
+        <button type="submit" disabled={loading}>
+          {loading ? "Loading..." : id ? "Update" : "Add Employee"}
+        </button>
       </form>
     </div>
   );

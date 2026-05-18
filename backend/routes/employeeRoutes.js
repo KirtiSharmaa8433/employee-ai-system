@@ -13,6 +13,7 @@ const { protect } = require("../middleware/authMiddleware");
 
 router.post("/", protect, addEmployee);
 router.get("/", protect, getEmployees);
+router.get("/:id", protect, getEmployeeById);
 router.get("/search", protect, searchEmployees);
 router.put("/:id", protect, updateEmployee);
 router.delete("/:id", protect, deleteEmployee);
